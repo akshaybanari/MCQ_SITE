@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
 
 interface SubjectStat {
   subject: string;
@@ -79,19 +81,19 @@ interface OverviewData {
 function getAccuracyColor(pct: number): string {
   if (pct >= 70) return "bg-emerald-500";
   if (pct >= 50) return "bg-amber-500";
-  return "bg-red-500";
+  return "bg-rose-500";
 }
 
-function getAccuracyBadge(pct: number): string {
-  if (pct >= 70) return "bg-emerald-50 text-emerald-800";
-  if (pct >= 50) return "bg-amber-50 text-amber-800";
-  return "bg-red-50 text-red-700";
+function getAccuracyBadgeVariant(pct: number) {
+  if (pct >= 70) return "emerald" as const;
+  if (pct >= 50) return "amber" as const;
+  return "rose" as const;
 }
 
 function AccuracyTrendChart({ data }: { data: TrendPoint[] }) {
   if (data.length === 0) {
     return (
-      <p className="py-8 text-center text-sm text-zinc-500">
+      <p className="py-8 text-center text-sm text-slate-500">
         No submitted attempts in the last 30 days.
       </p>
     );
@@ -132,14 +134,14 @@ function AccuracyTrendChart({ data }: { data: TrendPoint[] }) {
                 y1={y}
                 x2={width - padX}
                 y2={y}
-                stroke="#e4e4e7"
+                stroke="#e2e8f0"
                 strokeDasharray="4 4"
               />
               <text
                 x={padX - 8}
                 y={y + 4}
                 textAnchor="end"
-                className="fill-zinc-500 text-[10px]"
+                className="fill-slate-500 text-[10px]"
               >
                 {tick}%
               </text>
@@ -150,7 +152,7 @@ function AccuracyTrendChart({ data }: { data: TrendPoint[] }) {
         {points.length > 1 && (
           <polyline
             fill="none"
-            stroke="#18181b"
+            stroke="#4f46e5"
             strokeWidth="2.5"
             points={polyline}
           />
@@ -158,7 +160,7 @@ function AccuracyTrendChart({ data }: { data: TrendPoint[] }) {
 
         {points.map((p) => (
           <g key={p.date}>
-            <circle cx={p.x} cy={p.y} r="4" fill="#18181b" />
+            <circle cx={p.x} cy={p.y} r="4.5" fill="#4f46e5" stroke="#ffffff" strokeWidth="1.5" />
             <title>
               {`${p.date}: ${p.accuracyPercent}% (${p.correct}/${p.attempted})`}
             </title>
@@ -166,7 +168,7 @@ function AccuracyTrendChart({ data }: { data: TrendPoint[] }) {
               x={p.x}
               y={height - 4}
               textAnchor="middle"
-              className="fill-zinc-500 text-[10px]"
+              className="fill-slate-500 text-[10px]"
             >
               {p.date.slice(5)}
             </text>
@@ -184,33 +186,36 @@ export default function AdminAnalyticsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchOverview = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams();
-      params.set("days", days);
-      if (userId) params.set("userId", userId);
-
-      const response = await fetch(
-        `/api/admin/analytics/overview?${params.toString()}`
-      );
-      const json = await response.json();
-      if (!response.ok) {
-        setError(json?.error ?? "Failed to load analytics.");
-        return;
-      }
-      setData(json as OverviewData);
-    } catch {
-      setError("Network error while loading analytics.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [days, userId]);
-
   useEffect(() => {
-    fetchOverview();
-  }, [fetchOverview]);
+    let cancelled = false;
+    async function load() {
+      try {
+        const params = new URLSearchParams();
+        params.set("days", days);
+        if (userId) params.set("userId", userId);
+
+        const response = await fetch(
+          `/api/admin/analytics/overview?${params.toString()}`
+        );
+        const json = await response.json();
+        if (cancelled) return;
+        if (!response.ok) {
+          setError(json?.error ?? "Failed to load analytics.");
+          return;
+        }
+        setError(null);
+        setData(json as OverviewData);
+      } catch {
+        if (!cancelled) setError("Network error while loading analytics.");
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [days, userId]);
 
   const qualifiedSubjects = (data?.bySubject ?? []).filter(
     (s) => s.attempted >= 3
@@ -224,10 +229,10 @@ export default function AdminAnalyticsPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-zinc-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Analytics Dashboard
           </h1>
-          <p className="mt-1 text-sm text-zinc-600">
+          <p className="mt-1 text-sm text-slate-600">
             Test performance, subject accuracy, topic gaps, and recent user
             attempts.
           </p>
@@ -238,7 +243,7 @@ export default function AdminAnalyticsPage() {
             <select
               value={userId}
               onChange={(e) => setUserId(e.target.value)}
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
             >
               <option value="">All Users</option>
               {data.users.map((u) => (
@@ -252,7 +257,7 @@ export default function AdminAnalyticsPage() {
           <select
             value={days}
             onChange={(e) => setDays(e.target.value)}
-            className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
           >
             <option value="30">Last 30 days</option>
             <option value="90">Last 90 days</option>
@@ -264,71 +269,71 @@ export default function AdminAnalyticsPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
         >
           {error}
         </div>
       )}
 
       {isLoading ? (
-        <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">
+        <Card className="p-10 text-center text-sm text-slate-500">
           Loading analytics...
-        </div>
+        </Card>
       ) : data ? (
         <>
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-              <p className="text-xs font-medium uppercase text-zinc-500">
+            <Card className="p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Total Attempts
               </p>
-              <p className="mt-1 text-2xl font-bold text-zinc-900">
+              <p className="mt-1.5 text-2xl font-bold text-slate-900">
                 {data.summary.totalAttempts}
               </p>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-              <p className="text-xs font-medium uppercase text-zinc-500">
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Overall Accuracy
               </p>
-              <p className="mt-1 text-2xl font-bold text-zinc-900">
+              <p className="mt-1.5 text-2xl font-bold text-indigo-600">
                 {data.summary.overallAccuracyPercent}%
               </p>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-              <p className="text-xs font-medium uppercase text-zinc-500">
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Total Correct
               </p>
-              <p className="mt-1 text-2xl font-bold text-emerald-700">
+              <p className="mt-1.5 text-2xl font-bold text-emerald-600">
                 {data.summary.totalCorrect}
               </p>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-              <p className="text-xs font-medium uppercase text-zinc-500">
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Total Wrong
               </p>
-              <p className="mt-1 text-2xl font-bold text-red-600">
+              <p className="mt-1.5 text-2xl font-bold text-rose-600">
                 {data.summary.totalWrong}
               </p>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-              <p className="text-xs font-medium uppercase text-zinc-500">
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Questions Answered
               </p>
-              <p className="mt-1 text-2xl font-bold text-zinc-900">
+              <p className="mt-1.5 text-2xl font-bold text-slate-900">
                 {data.summary.totalQuestionsAttempted}
               </p>
-            </div>
+            </Card>
           </section>
 
           <section className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-              <h2 className="text-base font-semibold text-zinc-900">
+            <Card className="p-6">
+              <h2 className="text-base font-semibold text-slate-900">
                 Strongest Subjects
               </h2>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-slate-500">
                 Top 2 subjects (minimum 3 answered questions)
               </p>
               {strongestSubjects.length === 0 ? (
-                <p className="mt-3 text-sm text-zinc-500">
+                <p className="mt-3 text-sm text-slate-500">
                   Not enough data yet.
                 </p>
               ) : (
@@ -336,29 +341,29 @@ export default function AdminAnalyticsPage() {
                   {strongestSubjects.map((s) => (
                     <li
                       key={s.subject}
-                      className="flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-2 text-sm"
+                      className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm"
                     >
                       <span className="font-medium text-emerald-950">
                         {s.subject}
                       </span>
-                      <span className="font-semibold text-emerald-800">
+                      <Badge variant="emerald">
                         {s.accuracyPercent}% ({s.correct}/{s.attempted})
-                      </span>
+                      </Badge>
                     </li>
                   ))}
                 </ul>
               )}
-            </div>
+            </Card>
 
-            <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-              <h2 className="text-base font-semibold text-zinc-900">
+            <Card className="p-6">
+              <h2 className="text-base font-semibold text-slate-900">
                 Weakest Subjects
               </h2>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-slate-500">
                 Bottom 2 subjects (minimum 3 answered questions)
               </p>
               {weakestSubjects.length === 0 ? (
-                <p className="mt-3 text-sm text-zinc-500">
+                <p className="mt-3 text-sm text-slate-500">
                   Not enough data yet.
                 </p>
               ) : (
@@ -366,28 +371,28 @@ export default function AdminAnalyticsPage() {
                   {weakestSubjects.map((s) => (
                     <li
                       key={s.subject}
-                      className="flex items-center justify-between rounded-lg bg-red-50 px-3 py-2 text-sm"
+                      className="flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm"
                     >
-                      <span className="font-medium text-red-950">
+                      <span className="font-medium text-rose-950">
                         {s.subject}
                       </span>
-                      <span className="font-semibold text-red-700">
+                      <Badge variant="rose">
                         {s.accuracyPercent}% ({s.correct}/{s.attempted})
-                      </span>
+                      </Badge>
                     </li>
                   ))}
                 </ul>
               )}
-            </div>
+            </Card>
           </section>
 
           <section className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-              <h2 className="text-base font-semibold text-zinc-900">
+            <Card className="p-6">
+              <h2 className="text-base font-semibold text-slate-900">
                 Subject-wise Performance
               </h2>
               {data.bySubject.length === 0 ? (
-                <p className="mt-4 text-sm text-zinc-500">
+                <p className="mt-4 text-sm text-slate-500">
                   No subject attempts recorded yet.
                 </p>
               ) : (
@@ -395,102 +400,104 @@ export default function AdminAnalyticsPage() {
                   {data.bySubject.map((s) => (
                     <div key={s.subject} className="space-y-1.5">
                       <div className="flex items-center justify-between text-sm">
-                        <span className="font-medium text-zinc-900">
+                        <span className="font-medium text-slate-900">
                           {s.subject}{" "}
-                          <span className="text-xs text-zinc-500">
+                          <span className="text-xs text-slate-500">
                             ({s.paper})
                           </span>
                         </span>
-                        <span className="text-xs font-medium text-zinc-700">
+                        <span className="text-xs font-semibold text-slate-700">
                           {s.correct}/{s.attempted} ({s.accuracyPercent}%)
                         </span>
                       </div>
-                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                         <div
-                          className={`h-full rounded-full ${getAccuracyColor(s.accuracyPercent)}`}
-                          style={{ width: `${Math.min(100, s.accuracyPercent)}%` }}
+                          className={`h-full rounded-full transition-all ${getAccuracyColor(s.accuracyPercent)}`}
+                          style={{
+                            width: `${Math.min(100, s.accuracyPercent)}%`,
+                          }}
                         />
                       </div>
                     </div>
                   ))}
                 </div>
               )}
-            </div>
+            </Card>
 
-            <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-              <h2 className="text-base font-semibold text-zinc-900">
+            <Card className="p-6">
+              <h2 className="text-base font-semibold text-slate-900">
                 Accuracy Trend (Last 30 Days)
               </h2>
               <div className="mt-4">
                 <AccuracyTrendChart data={data.trend} />
               </div>
-            </div>
+            </Card>
           </section>
 
           <section className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-              <h2 className="text-base font-semibold text-zinc-900">
+            <Card className="p-6">
+              <h2 className="text-base font-semibold text-slate-900">
                 Strong vs Weak Topics
               </h2>
               {data.byTopic.length === 0 ? (
-                <p className="mt-4 text-sm text-zinc-500">
+                <p className="mt-4 text-sm text-slate-500">
                   No topic attempts recorded yet.
                 </p>
               ) : (
-                <div className="mt-4 max-h-72 divide-y divide-zinc-200 overflow-y-auto text-sm">
+                <div className="mt-4 max-h-72 divide-y divide-slate-200 overflow-y-auto text-sm">
                   {data.byTopic.map((t) => {
                     const isWeak = t.attempted >= 3 && t.accuracyPercent < 50;
                     return (
                       <div
                         key={`${t.subject}-${t.topic}`}
                         className={`flex items-center justify-between gap-3 py-2.5 ${
-                          isWeak ? "bg-red-50/60 px-2 rounded" : ""
+                          isWeak ? "rounded bg-rose-50/70 px-2" : ""
                         }`}
                       >
                         <div>
-                          <p className="font-medium text-zinc-900">{t.topic}</p>
-                          <p className="text-xs text-zinc-500">{t.subject}</p>
+                          <p className="font-medium text-slate-900">{t.topic}</p>
+                          <p className="text-xs text-slate-500">{t.subject}</p>
                         </div>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${getAccuracyBadge(t.accuracyPercent)}`}
+                        <Badge
+                          variant={getAccuracyBadgeVariant(t.accuracyPercent)}
                         >
                           {t.accuracyPercent}% ({t.correct}/{t.attempted})
-                        </span>
+                        </Badge>
                       </div>
                     );
                   })}
                 </div>
               )}
-            </div>
+            </Card>
 
             <div className="space-y-6">
-              <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-                <h2 className="text-base font-semibold text-zinc-900">
+              <Card className="p-6">
+                <h2 className="text-base font-semibold text-slate-900">
                   Difficulty Breakdown
                 </h2>
                 {data.byDifficulty.length === 0 ? (
-                  <p className="mt-4 text-sm text-zinc-500">
+                  <p className="mt-4 text-sm text-slate-500">
                     No difficulty data yet.
                   </p>
                 ) : (
                   <table className="mt-4 w-full text-sm">
                     <thead>
-                      <tr className="border-b border-zinc-200 text-left text-xs font-semibold uppercase text-zinc-500">
+                      <tr className="border-b border-slate-200 text-left text-xs font-semibold uppercase text-slate-500">
                         <th className="py-2">Difficulty</th>
                         <th className="py-2">Correct / Attempted</th>
                         <th className="py-2 text-right">Accuracy</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-100">
+                    <tbody className="divide-y divide-slate-100">
                       {data.byDifficulty.map((d) => (
                         <tr key={d.difficulty}>
-                          <td className="py-2.5 font-medium text-zinc-900">
+                          <td className="py-2.5 font-medium text-slate-900">
                             {d.difficulty}
                           </td>
-                          <td className="py-2.5 text-zinc-700">
+                          <td className="py-2.5 text-slate-700">
                             {d.correct} / {d.attempted}
                           </td>
-                          <td className="py-2.5 text-right font-semibold text-zinc-900">
+                          <td className="py-2.5 text-right font-semibold text-slate-900">
                             {d.accuracyPercent}%
                           </td>
                         </tr>
@@ -498,37 +505,37 @@ export default function AdminAnalyticsPage() {
                     </tbody>
                   </table>
                 )}
-              </div>
+              </Card>
 
               {data.coverageGaps.length > 0 && (
-                <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-                  <h2 className="text-base font-semibold text-zinc-900">
+                <Card className="p-6">
+                  <h2 className="text-base font-semibold text-slate-900">
                     Coverage Gaps (0 Attempts)
                   </h2>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {data.coverageGaps.slice(0, 12).map((gap) => (
-                      <span
+                      <Badge
                         key={`${gap.subject}-${gap.topic}`}
-                        className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-700"
+                        variant="neutral"
                       >
                         {gap.subject}: {gap.topic}
-                      </span>
+                      </Badge>
                     ))}
                   </div>
-                </div>
+                </Card>
               )}
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
-            <div className="border-b border-zinc-200 px-6 py-4">
-              <h2 className="text-base font-semibold text-zinc-900">
+          <Card className="overflow-hidden">
+            <div className="border-b border-slate-200 px-6 py-4">
+              <h2 className="text-base font-semibold text-slate-900">
                 Recent Attempts
               </h2>
             </div>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-zinc-200 text-sm">
-                <thead className="bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-600">
+              <table className="min-w-full divide-y divide-slate-200 text-sm">
+                <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
                   <tr>
                     <th className="px-4 py-3">Date</th>
                     <th className="px-4 py-3">User</th>
@@ -538,40 +545,51 @@ export default function AdminAnalyticsPage() {
                     <th className="px-4 py-3 text-right">Review</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200 bg-white">
+                <tbody className="divide-y divide-slate-200 bg-white">
                   {data.recentAttempts.length === 0 ? (
                     <tr>
                       <td
                         colSpan={6}
-                        className="px-4 py-8 text-center text-zinc-500"
+                        className="px-4 py-8 text-center text-slate-500"
                       >
                         No submitted attempts found.
                       </td>
                     </tr>
                   ) : (
                     data.recentAttempts.map((att) => (
-                      <tr key={att.id} className="hover:bg-zinc-50">
-                        <td className="whitespace-nowrap px-4 py-3 text-zinc-700">
+                      <tr
+                        key={att.id}
+                        className="odd:bg-white even:bg-slate-50/50 hover:bg-indigo-50/30 transition"
+                      >
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                           {new Date(
                             att.submittedAt ?? att.startedAt
                           ).toLocaleString()}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-medium text-zinc-900">
+                        <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
                           {att.userEmail}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 uppercase text-zinc-600">
-                          {att.mode}
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <Badge variant="indigo">
+                            {att.mode.toUpperCase()}
+                          </Badge>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-zinc-900">
+                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-900">
                           {att.score} / {att.maxScore}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-zinc-700">
-                          {att.accuracyPercent}%
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <Badge
+                            variant={getAccuracyBadgeVariant(
+                              att.accuracyPercent
+                            )}
+                          >
+                            {att.accuracyPercent}%
+                          </Badge>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-right">
                           <Link
                             href={`/admin/analytics/attempts/${att.id}`}
-                            className="font-medium text-zinc-900 hover:underline"
+                            className="font-semibold text-indigo-600 hover:underline"
                           >
                             View Detail →
                           </Link>
@@ -582,7 +600,7 @@ export default function AdminAnalyticsPage() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </Card>
         </>
       ) : null}
     </div>

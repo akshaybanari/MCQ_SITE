@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import {
   DIFFICULTIES,
   PAPERS,
@@ -33,6 +36,9 @@ interface DraftItem {
 }
 
 const OPTION_LABELS = ["A", "B", "C", "D"] as const;
+
+const INPUT_CLASS =
+  "mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 disabled:bg-slate-100";
 
 export default function AiDraftGeneratorPage() {
   const defaultPaper: PaperType = "GS1";
@@ -101,13 +107,18 @@ export default function AiDraftGeneratorPage() {
       const incoming = Array.isArray(data?.drafts) ? data.drafts : [];
       setRejectedCount(typeof data?.rejected === "number" ? data.rejected : 0);
       setDrafts(
-        incoming.map((d: Omit<DraftItem, "localId" | "published" | "publishing" | "error">, idx: number) => ({
-          ...d,
-          localId: `${Date.now()}-${idx}`,
-          published: false,
-          publishing: false,
-          error: null,
-        }))
+        incoming.map(
+          (
+            d: Omit<DraftItem, "localId" | "published" | "publishing" | "error">,
+            idx: number
+          ) => ({
+            ...d,
+            localId: `${Date.now()}-${idx}`,
+            published: false,
+            publishing: false,
+            error: null,
+          })
+        )
       );
     } catch {
       setApiError("Network error while contacting AI draft endpoint.");
@@ -192,197 +203,191 @@ export default function AiDraftGeneratorPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-zinc-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             AI Draft Generator
           </h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            Generate UPSC-style MCQ drafts with Gemini, review/edit, and publish
-            to the Question Bank.
+          <p className="mt-1 text-sm text-slate-600">
+            Generate UPSC-style MCQ drafts with Gemini, review or edit, and
+            publish to the Question Bank.
           </p>
         </div>
-        <Link
-          href="/admin/questions"
-          className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100"
-        >
-          Back to Question Bank
+        <Link href="/admin/questions">
+          <Button variant="secondary">Back to Question Bank</Button>
         </Link>
       </div>
 
-      <form
-        onSubmit={handleGenerate}
-        className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm"
-      >
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label className="block text-sm font-medium text-zinc-700">
-              Paper
-            </label>
-            <select
-              value={paper}
-              onChange={(e) => handlePaperChange(e.target.value as PaperType)}
-              className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
-            >
-              {PAPERS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
+      <Card className="p-6">
+        <form onSubmit={handleGenerate} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="block text-sm font-medium text-slate-700">
+                Paper
+              </label>
+              <select
+                value={paper}
+                onChange={(e) => handlePaperChange(e.target.value as PaperType)}
+                className={INPUT_CLASS}
+              >
+                {PAPERS.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700">
+                Subject
+              </label>
+              <select
+                value={subject}
+                onChange={(e) => handleSubjectChange(e.target.value)}
+                className={INPUT_CLASS}
+              >
+                {subjects.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700">
+                Topic
+              </label>
+              <select
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                className={INPUT_CLASS}
+              >
+                {topics.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700">
+                Difficulty
+              </label>
+              <select
+                value={difficulty}
+                onChange={(e) =>
+                  setDifficulty(e.target.value as DifficultyType)
+                }
+                className={INPUT_CLASS}
+              >
+                {DIFFICULTIES.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700">
+                Question Type
+              </label>
+              <select
+                value={questionType}
+                onChange={(e) =>
+                  setQuestionType(e.target.value as QuestionTypeValue)
+                }
+                className={INPUT_CLASS}
+              >
+                {QUESTION_TYPES.map((qt) => (
+                  <option key={qt} value={qt}>
+                    {QUESTION_TYPE_LABELS[qt]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700">
+                Count (1–10)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                required
+                value={count}
+                onChange={(e) =>
+                  setCount(
+                    Math.min(10, Math.max(1, Number(e.target.value) || 1))
+                  )
+                }
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700">
+                PYQ Year (optional)
+              </label>
+              <input
+                type="number"
+                min={1950}
+                max={2100}
+                value={pyqYear}
+                onChange={(e) => setPyqYear(e.target.value)}
+                placeholder="e.g. 2024"
+                className={INPUT_CLASS}
+              />
+            </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700">
-              Subject
+            <label className="block text-sm font-medium text-slate-700">
+              Notes / Syllabus Focus (optional)
             </label>
-            <select
-              value={subject}
-              onChange={(e) => handleSubjectChange(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
-            >
-              {subjects.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-zinc-700">
-              Topic
-            </label>
-            <select
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
-            >
-              {topics.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-4">
-          <div>
-            <label className="block text-sm font-medium text-zinc-700">
-              Difficulty
-            </label>
-            <select
-              value={difficulty}
-              onChange={(e) => setDifficulty(e.target.value as DifficultyType)}
-              className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
-            >
-              {DIFFICULTIES.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-zinc-700">
-              Question Type
-            </label>
-            <select
-              value={questionType}
-              onChange={(e) =>
-                setQuestionType(e.target.value as QuestionTypeValue)
-              }
-              className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
-            >
-              {QUESTION_TYPES.map((qt) => (
-                <option key={qt} value={qt}>
-                  {QUESTION_TYPE_LABELS[qt]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-zinc-700">
-              Count (1–10)
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={10}
-              required
-              value={count}
-              onChange={(e) =>
-                setCount(Math.min(10, Math.max(1, Number(e.target.value) || 1)))
-              }
-              className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. Focus on Money Bill vs Financial Bill under Articles 110 and 117..."
+              className={INPUT_CLASS}
             />
           </div>
 
+          {apiError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+            >
+              {apiError}
+            </div>
+          )}
+
           <div>
-            <label className="block text-sm font-medium text-zinc-700">
-              PYQ Year (optional)
-            </label>
-            <input
-              type="number"
-              min={1950}
-              max={2100}
-              value={pyqYear}
-              onChange={(e) => setPyqYear(e.target.value)}
-              placeholder="e.g. 2024"
-              className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
-            />
+            <Button type="submit" disabled={isGenerating}>
+              {isGenerating ? "Generating..." : "Generate Drafts"}
+            </Button>
           </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-zinc-700">
-            Notes / Syllabus Focus (optional)
-          </label>
-          <textarea
-            rows={2}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="e.g. Focus on Money Bill vs Financial Bill under Articles 110 and 117..."
-            className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
-          />
-        </div>
-
-        {apiError && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {apiError}
-          </div>
-        )}
-
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={isGenerating}
-            className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60"
-          >
-            {isGenerating ? "Generating..." : "Generate Drafts"}
-          </button>
-        </div>
-      </form>
+        </form>
+      </Card>
 
       {(drafts.length > 0 || rejectedCount > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white px-5 py-4 shadow-sm">
+        <Card className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="font-medium text-zinc-900">
+            <span className="font-semibold text-slate-900">
               Drafts: {drafts.length}
             </span>
             {publishedCount > 0 && (
-              <span className="rounded-lg bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800">
-                Published: {publishedCount}
-              </span>
+              <Badge variant="emerald">Published: {publishedCount}</Badge>
             )}
             {rejectedCount > 0 && (
-              <span className="rounded-lg bg-amber-50 px-2.5 py-1 font-medium text-amber-800">
+              <Badge variant="amber">
                 Rejected invalid drafts: {rejectedCount}
-              </span>
+              </Badge>
             )}
           </div>
 
@@ -390,42 +395,39 @@ export default function AiDraftGeneratorPage() {
             {publishedCount > 0 && (
               <Link
                 href="/admin/questions"
-                className="text-sm font-medium text-zinc-900 hover:underline"
+                className="text-sm font-semibold text-indigo-600 hover:underline"
               >
                 View Question Bank →
               </Link>
             )}
             {unpublishedCount > 0 && (
-              <button
-                type="button"
+              <Button
+                variant="success"
+                size="sm"
                 disabled={isPublishingAll}
                 onClick={handlePublishAll}
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-60"
               >
                 {isPublishingAll
                   ? "Publishing All..."
                   : `Publish All Valid (${unpublishedCount})`}
-              </button>
+              </Button>
             )}
           </div>
-        </div>
+        </Card>
       )}
 
       <div className="space-y-4">
         {drafts.map((draft, idx) => (
-          <div
+          <Card
             key={draft.localId}
-            className={`space-y-4 rounded-xl border bg-white p-6 shadow-sm ${
-              draft.published ? "border-emerald-300 bg-emerald-50/30" : "border-zinc-200"
+            className={`space-y-4 p-6 ${
+              draft.published ? "border-emerald-300 bg-emerald-50/20" : ""
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-medium text-zinc-600">
-                <span className="rounded bg-zinc-100 px-2 py-0.5 text-zinc-900">
-                  Draft #{idx + 1}
-                </span>
-                <span>{draft.paper}</span>
-                <span>•</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
+                <Badge variant="indigo">Draft #{idx + 1}</Badge>
+                <Badge variant="neutral">{draft.paper}</Badge>
                 <span>{draft.subject}</span>
                 <span>•</span>
                 <span>{draft.topic}</span>
@@ -435,40 +437,37 @@ export default function AiDraftGeneratorPage() {
 
               <div className="flex items-center gap-2">
                 {draft.published ? (
-                  <span className="rounded-lg bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
-                    Published
-                  </span>
+                  <Badge variant="emerald">Published</Badge>
                 ) : (
                   <>
-                    <button
-                      type="button"
+                    <Button
+                      size="sm"
                       disabled={draft.publishing || isPublishingAll}
                       onClick={() => publishSingleDraft(draft)}
-                      className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-60"
                     >
                       {draft.publishing ? "Publishing..." : "Publish to Bank"}
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       disabled={draft.publishing || isPublishingAll}
                       onClick={() => handleDiscard(draft.localId)}
-                      className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-60"
                     >
                       Discard
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
             </div>
 
             {draft.error && (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
                 {draft.error}
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-medium text-zinc-700">
+              <label className="block text-xs font-medium text-slate-700">
                 Question Stem
               </label>
               <textarea
@@ -481,7 +480,7 @@ export default function AiDraftGeneratorPage() {
                     stem: e.target.value,
                   }))
                 }
-                className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900 disabled:bg-zinc-100"
+                className={INPUT_CLASS}
               />
             </div>
 
@@ -489,13 +488,17 @@ export default function AiDraftGeneratorPage() {
               {OPTION_LABELS.map((label, optIdx) => (
                 <div
                   key={label}
-                  className="rounded-lg border border-zinc-200 bg-zinc-50 p-3"
+                  className={`rounded-xl border p-3 ${
+                    draft.correctIndex === optIdx
+                      ? "border-indigo-400 bg-indigo-50/40"
+                      : "border-slate-200 bg-slate-50"
+                  }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-zinc-800">
+                    <span className="text-xs font-semibold text-slate-800">
                       Option {label}
                     </span>
-                    <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-zinc-700">
+                    <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-700">
                       <input
                         type="radio"
                         name={`correct-${draft.localId}`}
@@ -507,6 +510,7 @@ export default function AiDraftGeneratorPage() {
                             correctIndex: optIdx,
                           }))
                         }
+                        className="accent-indigo-600"
                       />
                       Correct ({optIdx})
                     </label>
@@ -527,7 +531,7 @@ export default function AiDraftGeneratorPage() {
                         return { ...d, options: nextOpts };
                       })
                     }
-                    className="mt-2 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 outline-none focus:border-zinc-900 disabled:bg-zinc-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
               ))}
@@ -536,7 +540,7 @@ export default function AiDraftGeneratorPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               {OPTION_LABELS.map((label, expIdx) => (
                 <div key={label}>
-                  <label className="block text-xs font-medium text-zinc-700">
+                  <label className="block text-xs font-medium text-slate-700">
                     Explanation for Option {label}
                   </label>
                   <textarea
@@ -555,14 +559,14 @@ export default function AiDraftGeneratorPage() {
                         return { ...d, explanations: nextExps };
                       })
                     }
-                    className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm text-zinc-900 outline-none focus:border-zinc-900 disabled:bg-zinc-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
               ))}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-700">
+              <label className="block text-xs font-medium text-slate-700">
                 Source (optional)
               </label>
               <input
@@ -575,10 +579,10 @@ export default function AiDraftGeneratorPage() {
                     source: e.target.value || null,
                   }))
                 }
-                className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm text-zinc-900 outline-none focus:border-zinc-900 disabled:bg-zinc-100"
+                className={INPUT_CLASS}
               />
             </div>
-          </div>
+          </Card>
         ))}
       </div>
     </div>

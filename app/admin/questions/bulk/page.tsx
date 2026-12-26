@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 
 const SAMPLE_CSV = `paper,subject,topic,questionType,difficulty,stem,optionA,optionB,optionC,optionD,correctIndex,explanationA,explanationB,explanationC,explanationD,pyqYear,source
 GS1,Polity & Governance,Fundamental Rights & DPSP,STANDARD,MEDIUM,"Which Article of the Indian Constitution abolishes untouchability?",Article 14,Article 15,Article 17,Article 21,2,"Article 14 deals with equality before law.","Article 15 prohibits discrimination on specific grounds.","Article 17 abolishes untouchability and forbids its practice in any form.","Article 21 protects life and personal liberty.",2020,UPSC Prelims
@@ -72,84 +75,79 @@ export default function BulkUploadPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-zinc-900">Bulk Upload</h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            Import UPSC MCQs from a CSV or JSON file.
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Bulk Upload
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Import UPSC MCQs from a CSV or JSON file with per-row validation.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleDownloadTemplate}
-          className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100"
-        >
+        <Button variant="secondary" onClick={handleDownloadTemplate}>
           Download CSV template
-        </button>
+        </Button>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm"
-      >
-        <div>
-          <label
-            htmlFor="bulk-file"
-            className="block text-sm font-medium text-zinc-700"
-          >
-            Select CSV or JSON file
-          </label>
-          <input
-            id="bulk-file"
-            type="file"
-            accept=".csv,.json,text/csv,application/json"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="mt-2 block w-full text-sm text-zinc-700 file:mr-4 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-zinc-800"
-          />
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {error}
+      <Card className="p-6">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-6">
+            <label
+              htmlFor="bulk-file"
+              className="block text-sm font-semibold text-slate-800"
+            >
+              Select CSV or JSON file
+            </label>
+            <p className="mt-1 text-xs text-slate-500">
+              Supported formats: .csv (UTF-8, quoted fields supported) or .json
+              array.
+            </p>
+            <input
+              id="bulk-file"
+              type="file"
+              accept=".csv,.json,text/csv,application/json"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="mt-3 block w-full text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-indigo-700"
+            />
           </div>
-        )}
 
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={isUploading}
-            className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60"
-          >
-            {isUploading ? "Uploading..." : "Upload & Import"}
-          </button>
-          <Link
-            href="/admin/questions"
-            className="text-sm font-medium text-zinc-700 hover:underline"
-          >
-            View Question Bank
-          </Link>
-        </div>
-      </form>
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+            >
+              {error}
+            </div>
+          )}
+
+          <div className="flex items-center gap-3">
+            <Button type="submit" disabled={isUploading}>
+              {isUploading ? "Uploading..." : "Upload & Import"}
+            </Button>
+            <Link
+              href="/admin/questions"
+              className="text-sm font-medium text-indigo-600 hover:underline"
+            >
+              View Question Bank →
+            </Link>
+          </div>
+        </form>
+      </Card>
 
       {result && (
-        <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-zinc-900">
+        <Card className="space-y-4 p-6">
+          <h2 className="text-lg font-semibold text-slate-900">
             Import Summary
           </h2>
-          <div className="flex flex-wrap gap-4 text-sm">
-            <span className="rounded-lg bg-emerald-50 px-3 py-1.5 font-medium text-emerald-800">
-              Inserted: {result.inserted}
-            </span>
-            <span className="rounded-lg bg-amber-50 px-3 py-1.5 font-medium text-amber-800">
-              Skipped: {result.skipped}
-            </span>
+          <div className="flex flex-wrap gap-3">
+            <Badge variant="emerald">Inserted: {result.inserted}</Badge>
+            <Badge variant="amber">Skipped: {result.skipped}</Badge>
           </div>
 
           {result.errors.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-sm font-medium text-red-700">Row Errors</h3>
-              <ul className="max-h-60 space-y-1 overflow-y-auto rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              <h3 className="text-sm font-semibold text-rose-700">
+                Row Errors
+              </h3>
+              <ul className="max-h-60 space-y-1 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                 {result.errors.map((err, idx) => (
                   <li key={idx}>
                     Row {err.row}: {err.message}
@@ -158,23 +156,23 @@ export default function BulkUploadPage() {
               </ul>
             </div>
           )}
-        </div>
+        </Card>
       )}
 
-      <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-zinc-900">
+      <Card className="space-y-3 p-6">
+        <h2 className="text-base font-semibold text-slate-900">
           CSV Format &amp; Columns
         </h2>
-        <p className="text-xs text-zinc-600">
+        <p className="text-xs text-slate-600">
           Required columns:{" "}
-          <code className="rounded bg-zinc-100 px-1 py-0.5">
+          <code className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-800">
             paper,subject,topic,questionType,difficulty,stem,optionA,optionB,optionC,optionD,correctIndex,explanationA,explanationB,explanationC,explanationD,pyqYear,source
           </code>
         </p>
-        <pre className="overflow-x-auto rounded-lg bg-zinc-900 p-4 text-xs text-zinc-100">
+        <pre className="overflow-x-auto rounded-lg bg-slate-900 p-4 text-xs text-slate-100">
           {SAMPLE_CSV}
         </pre>
-      </div>
+      </Card>
     </div>
   );
 }

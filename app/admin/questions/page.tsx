@@ -1,7 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import {
   ALL_SUBJECTS,
   DIFFICULTIES,
@@ -24,6 +27,12 @@ interface QuestionRow {
 
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
 
+function getDifficultyBadgeVariant(difficulty: DifficultyType) {
+  if (difficulty === "EASY") return "emerald" as const;
+  if (difficulty === "MEDIUM") return "amber" as const;
+  return "rose" as const;
+}
+
 export default function QuestionBankPage() {
   const [questions, setQuestions] = useState<QuestionRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -35,36 +44,43 @@ export default function QuestionBankPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchQuestions = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams();
-      params.set("page", String(page));
-      params.set("limit", "20");
-      if (search.trim()) params.set("search", search.trim());
-      if (subject) params.set("subject", subject);
-      if (difficulty) params.set("difficulty", difficulty);
-
-      const response = await fetch(`/api/admin/questions?${params.toString()}`);
-      const data = await response.json();
-      if (!response.ok) {
-        setError(data?.error ?? "Failed to load questions.");
-        return;
-      }
-      setQuestions(data.questions ?? []);
-      setTotal(data.total ?? 0);
-      setTotalPages(data.totalPages ?? 1);
-    } catch {
-      setError("Network error while loading questions.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [page, search, subject, difficulty]);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
-    fetchQuestions();
-  }, [fetchQuestions]);
+    let cancelled = false;
+    async function load() {
+      try {
+        const params = new URLSearchParams();
+        params.set("page", String(page));
+        params.set("limit", "20");
+        if (search.trim()) params.set("search", search.trim());
+        if (subject) params.set("subject", subject);
+        if (difficulty) params.set("difficulty", difficulty);
+
+        const response = await fetch(
+          `/api/admin/questions?${params.toString()}`
+        );
+        const data = await response.json();
+        if (cancelled) return;
+        if (!response.ok) {
+          setError(data?.error ?? "Failed to load questions.");
+          return;
+        }
+        setError(null);
+        setQuestions(data.questions ?? []);
+        setTotal(data.total ?? 0);
+        setTotalPages(data.totalPages ?? 1);
+      } catch {
+        if (!cancelled) setError("Network error while loading questions.");
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [page, search, subject, difficulty, refreshTick]);
 
   async function handleDelete(id: string) {
     const confirmed = window.confirm(
@@ -81,7 +97,7 @@ export default function QuestionBankPage() {
         setError(data?.error ?? "Failed to delete question.");
         return;
       }
-      fetchQuestions();
+      setRefreshTick((t) => t + 1);
     } catch {
       setError("Network error while deleting question.");
     }
@@ -91,36 +107,27 @@ export default function QuestionBankPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-zinc-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Question Bank
           </h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            {total} {total === 1 ? "question" : "questions"} found
+          <p className="mt-1 text-sm text-slate-600">
+            {total} {total === 1 ? "question" : "questions"} available
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/admin/questions/ai"
-            className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100"
-          >
-            AI Draft Generator
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/questions/ai">
+            <Button variant="secondary">AI Draft Generator</Button>
           </Link>
-          <Link
-            href="/admin/questions/bulk"
-            className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100"
-          >
-            Bulk Upload
+          <Link href="/admin/questions/bulk">
+            <Button variant="secondary">Bulk Upload</Button>
           </Link>
-          <Link
-            href="/admin/questions/new"
-            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
-          >
-            Add Question
+          <Link href="/admin/questions/new">
+            <Button variant="primary">Add Question</Button>
           </Link>
         </div>
       </div>
 
-      <div className="grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:grid-cols-3">
+      <Card className="grid gap-3 p-4 sm:grid-cols-3">
         <input
           type="search"
           value={search}
@@ -129,7 +136,7 @@ export default function QuestionBankPage() {
             setSearch(e.target.value);
           }}
           placeholder="Search question stem..."
-          className="rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
         />
 
         <select
@@ -138,7 +145,7 @@ export default function QuestionBankPage() {
             setPage(1);
             setSubject(e.target.value);
           }}
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
         >
           <option value="">All Subjects</option>
           {ALL_SUBJECTS.map((s) => (
@@ -154,7 +161,7 @@ export default function QuestionBankPage() {
             setPage(1);
             setDifficulty(e.target.value);
           }}
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
         >
           <option value="">All Difficulties</option>
           {DIFFICULTIES.map((d) => (
@@ -163,36 +170,36 @@ export default function QuestionBankPage() {
             </option>
           ))}
         </select>
-      </div>
+      </Card>
 
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
         >
           {error}
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-zinc-200 text-sm">
-            <thead className="bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-600">
+          <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
               <tr>
-                <th className="px-4 py-3">Subject</th>
-                <th className="px-4 py-3">Topic</th>
-                <th className="px-4 py-3">Difficulty</th>
-                <th className="px-4 py-3">Stem</th>
-                <th className="px-4 py-3">Correct</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3.5">Paper / Subject</th>
+                <th className="px-4 py-3.5">Topic</th>
+                <th className="px-4 py-3.5">Difficulty</th>
+                <th className="px-4 py-3.5">Stem</th>
+                <th className="px-4 py-3.5">Correct</th>
+                <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-200 bg-white">
+            <tbody className="divide-y divide-slate-200 bg-white">
               {isLoading ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-8 text-center text-zinc-500"
+                    className="px-4 py-10 text-center text-slate-500"
                   >
                     Loading questions...
                   </td>
@@ -201,43 +208,51 @@ export default function QuestionBankPage() {
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-8 text-center text-zinc-500"
+                    className="px-4 py-10 text-center text-slate-500"
                   >
                     No questions match your filters.
                   </td>
                 </tr>
               ) : (
                 questions.map((q) => (
-                  <tr key={q.id} className="hover:bg-zinc-50">
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-zinc-900">
-                      {q.subject}
+                  <tr
+                    key={q.id}
+                    className="odd:bg-white even:bg-slate-50/50 hover:bg-indigo-50/30 transition"
+                  >
+                    <td className="whitespace-nowrap px-4 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="indigo">{q.paper}</Badge>
+                        <span className="font-medium text-slate-900">
+                          {q.subject}
+                        </span>
+                      </div>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-zinc-600">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-slate-600">
                       {q.topic}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span className="inline-flex rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-800">
+                    <td className="whitespace-nowrap px-4 py-3.5">
+                      <Badge variant={getDifficultyBadgeVariant(q.difficulty)}>
                         {q.difficulty}
-                      </span>
+                      </Badge>
                     </td>
-                    <td className="max-w-md truncate px-4 py-3 text-zinc-700">
+                    <td className="max-w-md truncate px-4 py-3.5 text-slate-700">
                       {q.stem}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-zinc-800">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-slate-800">
                       {OPTION_LETTERS[q.correctIndex] ?? "?"} ({q.correctIndex})
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-3">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-2">
                         <Link
                           href={`/admin/questions/${q.id}/edit`}
-                          className="font-medium text-zinc-900 hover:underline"
+                          className="rounded-md px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
                         >
                           Edit
                         </Link>
                         <button
                           type="button"
                           onClick={() => handleDelete(q.id)}
-                          className="font-medium text-red-600 hover:underline"
+                          className="rounded-md px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50"
                         >
                           Delete
                         </button>
@@ -250,30 +265,31 @@ export default function QuestionBankPage() {
           </table>
         </div>
 
-        <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-600">
+        <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
           <span>
-            Page {page} of {totalPages}
+            Page <strong className="text-slate-900">{page}</strong> of{" "}
+            <strong className="text-slate-900">{totalPages}</strong>
           </span>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-1 font-medium text-zinc-800 hover:bg-zinc-100 disabled:opacity-50"
             >
               Previous
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-1 font-medium text-zinc-800 hover:bg-zinc-100 disabled:opacity-50"
             >
               Next
-            </button>
+            </Button>
           </div>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

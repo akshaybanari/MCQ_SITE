@@ -2,6 +2,9 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 
 interface QuizQuestion {
   id: string;
@@ -30,15 +33,18 @@ function TestTakingContent() {
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number | null>>({});
-  const [markedForReview, setMarkedForReview] = useState<Record<string, boolean>>({});
+  const [markedForReview, setMarkedForReview] = useState<
+    Record<string, boolean>
+  >({});
   const [timeSpent, setTimeSpent] = useState<Record<string, number>>({});
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const activeStartRef = useRef<number>(Date.now());
+  const activeStartRef = useRef<number>(0);
   const submittedRef = useRef<boolean>(false);
 
   const recordActiveQuestionTime = useCallback(
@@ -61,18 +67,16 @@ function TestTakingContent() {
     async (force = false) => {
       if (submittedRef.current || isSubmitting || !attemptId) return;
 
-      if (!force) {
-        const unanswered = questions.filter(
-          (q) => answers[q.id] === undefined || answers[q.id] === null
-        ).length;
-        if (unanswered > 0) {
-          const ok = window.confirm(
-            `You have ${unanswered} unanswered question(s). Submit test anyway?`
-          );
-          if (!ok) return;
-        }
+      const unanswered = questions.filter(
+        (q) => answers[q.id] === undefined || answers[q.id] === null
+      ).length;
+
+      if (!force && unanswered > 0) {
+        setShowConfirmModal(true);
+        return;
       }
 
+      setShowConfirmModal(false);
       submittedRef.current = true;
       setIsSubmitting(true);
       setError(null);
@@ -175,8 +179,10 @@ function TestTakingContent() {
   useEffect(() => {
     if (remainingSeconds === null || isLoading) return;
     if (remainingSeconds <= 0) {
-      submitAttempt(true);
-      return;
+      const id = setTimeout(() => {
+        submitAttempt(true);
+      }, 0);
+      return () => clearTimeout(id);
     }
 
     const timer = setInterval(() => {
@@ -198,9 +204,9 @@ function TestTakingContent() {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">
+      <Card className="p-10 text-center text-sm text-slate-500">
         Loading test...
-      </div>
+      </Card>
     );
   }
 
@@ -208,7 +214,7 @@ function TestTakingContent() {
     return (
       <div
         role="alert"
-        className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
       >
         {error}
       </div>
@@ -218,197 +224,274 @@ function TestTakingContent() {
   const currentQuestion = questions[currentIndex];
   if (!currentQuestion) {
     return (
-      <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">
+      <Card className="p-10 text-center text-sm text-slate-500">
         No questions in this attempt.
-      </div>
+      </Card>
     );
   }
 
   const selected = answers[currentQuestion.id] ?? null;
   const isMarked = Boolean(markedForReview[currentQuestion.id]);
+  const answeredCount = questions.filter(
+    (q) => answers[q.id] !== undefined && answers[q.id] !== null
+  ).length;
+  const unansweredCount = questions.length - answeredCount;
+  const isLastQuestion = currentIndex === questions.length - 1;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white px-5 py-3 shadow-sm">
-        <div className="text-sm font-medium text-zinc-700">
-          Question {currentIndex + 1} of {questions.length}
+      {/* Sticky Top Progress & Timer Bar */}
+      <Card className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="font-semibold text-slate-900">
+            Question {currentIndex + 1} of {questions.length}
+          </span>
+          <Badge variant="indigo">
+            Answered {answeredCount} of {questions.length}
+          </Badge>
         </div>
-        <div className="flex items-center gap-4">
-          {remainingSeconds !== null && (
-            <span
-              className={`rounded-lg px-3 py-1 text-sm font-semibold ${
-                remainingSeconds <= 60
-                  ? "bg-red-100 text-red-700"
-                  : "bg-zinc-100 text-zinc-900"
-              }`}
-            >
-              Time Left: {formatSeconds(remainingSeconds)}
-            </span>
-          )}
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={() => submitAttempt(false)}
-            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-60"
+
+        {remainingSeconds !== null && (
+          <div
+            className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
+              remainingSeconds <= 60
+                ? "bg-rose-100 text-rose-700"
+                : "bg-slate-100 text-slate-900"
+            }`}
           >
-            {isSubmitting ? "Submitting..." : "Submit Test"}
-          </button>
-        </div>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
-        <div className="space-y-5 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-zinc-500">
-            <span>
-              {currentQuestion.paper} • {currentQuestion.subject} •{" "}
-              {currentQuestion.topic}
-            </span>
-            <span className="rounded bg-zinc-100 px-2 py-0.5 text-zinc-700">
-              {currentQuestion.difficulty}
-            </span>
+            Time Left: {formatSeconds(remainingSeconds)}
           </div>
+        )}
+      </Card>
 
-          <p className="whitespace-pre-line text-base font-medium leading-relaxed text-zinc-900">
-            {currentQuestion.stem}
-          </p>
+      <div className="grid gap-6 lg:grid-cols-[1fr_270px]">
+        <div className="space-y-5">
+          <Card className="space-y-6 p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
+                <Badge variant="indigo">{currentQuestion.paper}</Badge>
+                <span>{currentQuestion.subject}</span>
+                <span>•</span>
+                <span>{currentQuestion.topic}</span>
+              </div>
+              <Badge variant="neutral">{currentQuestion.difficulty}</Badge>
+            </div>
 
-          <div className="space-y-2.5">
-            {currentQuestion.options.map((optText, idx) => {
-              const isSelected = selected === idx;
-              return (
-                <label
-                  key={idx}
-                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 text-sm transition ${
-                    isSelected
-                      ? "border-zinc-900 bg-zinc-50 font-medium text-zinc-900"
-                      : "border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50"
-                  }`}
+            <p className="whitespace-pre-line text-base font-medium leading-relaxed text-slate-900 sm:text-lg">
+              {currentQuestion.stem}
+            </p>
+
+            <div className="space-y-3">
+              {currentQuestion.options.map((optText, idx) => {
+                const isSelected = selected === idx;
+                return (
+                  <label
+                    key={idx}
+                    className={`flex cursor-pointer items-start gap-3.5 rounded-xl border p-4 text-sm transition sm:text-base ${
+                      isSelected
+                        ? "border-indigo-600 bg-indigo-50/70 font-medium text-slate-900 ring-1 ring-indigo-600"
+                        : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name={`q-${currentQuestion.id}`}
+                      checked={isSelected}
+                      onChange={() =>
+                        setAnswers((prev) => ({
+                          ...prev,
+                          [currentQuestion.id]: idx,
+                        }))
+                      }
+                      className="sr-only"
+                    />
+                    <span
+                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition ${
+                        isSelected
+                          ? "border-indigo-600 bg-indigo-600 text-white"
+                          : "border-slate-300 bg-slate-50 text-slate-600"
+                      }`}
+                    >
+                      {OPTION_LABELS[idx]}
+                    </span>
+                    <span className="leading-relaxed">{optText}</span>
+                  </label>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant={isMarked ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() =>
+                    setMarkedForReview((prev) => ({
+                      ...prev,
+                      [currentQuestion.id]: !prev[currentQuestion.id],
+                    }))
+                  }
+                  className={
+                    isMarked
+                      ? "border-amber-400 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      : ""
+                  }
                 >
-                  <input
-                    type="radio"
-                    name={`q-${currentQuestion.id}`}
-                    checked={isSelected}
-                    onChange={() =>
-                      setAnswers((prev) => ({
-                        ...prev,
-                        [currentQuestion.id]: idx,
-                      }))
-                    }
-                    className="mt-0.5"
-                  />
-                  <span>
-                    <strong className="mr-1.5">{OPTION_LABELS[idx]}.</strong>
-                    {optText}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+                  {isMarked ? "Marked for Review" : "Mark for Review"}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    setAnswers((prev) => ({
+                      ...prev,
+                      [currentQuestion.id]: null,
+                    }))
+                  }
+                >
+                  Clear Response
+                </Button>
+              </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setMarkedForReview((prev) => ({
-                    ...prev,
-                    [currentQuestion.id]: !prev[currentQuestion.id],
-                  }))
-                }
-                className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
-                  isMarked
-                    ? "border-amber-400 bg-amber-50 text-amber-800"
-                    : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100"
-                }`}
-              >
-                {isMarked ? "Marked for Review" : "Mark for Review"}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setAnswers((prev) => ({
-                    ...prev,
-                    [currentQuestion.id]: null,
-                  }))
-                }
-                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
-              >
-                Clear Response
-              </button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={currentIndex === 0}
+                  onClick={() => navigateTo(currentIndex - 1)}
+                >
+                  ← Previous
+                </Button>
+                {!isLastQuestion ? (
+                  <Button onClick={() => navigateTo(currentIndex + 1)}>
+                    Next →
+                  </Button>
+                ) : (
+                  <Button
+                    variant="success"
+                    disabled={isSubmitting}
+                    onClick={() => submitAttempt(false)}
+                  >
+                    {isSubmitting ? "Submitting..." : "Submit Test"}
+                  </Button>
+                )}
+              </div>
             </div>
+          </Card>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={currentIndex === 0}
-                onClick={() => navigateTo(currentIndex - 1)}
-                className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-100 disabled:opacity-50"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={currentIndex === questions.length - 1}
-                onClick={() => navigateTo(currentIndex + 1)}
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
-              >
-                Next
-              </button>
+          {/* Bottom Submit Section at the end of the question flow */}
+          <Card className="flex flex-wrap items-center justify-between gap-4 border-indigo-200 bg-indigo-50/40 p-5">
+            <div>
+              <p className="text-sm font-semibold text-slate-900">
+                Answered {answeredCount} of {questions.length} questions
+              </p>
+              <p className="text-xs text-slate-600">
+                {unansweredCount === 0
+                  ? "All questions answered. Ready to submit."
+                  : `${unansweredCount} question(s) still unanswered.`}
+              </p>
             </div>
-          </div>
+            <Button
+              variant="primary"
+              size="lg"
+              disabled={isSubmitting}
+              onClick={() => submitAttempt(false)}
+            >
+              {isSubmitting ? "Submitting..." : "Submit Test"}
+            </Button>
+          </Card>
         </div>
 
-        <aside className="h-fit space-y-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-semibold text-zinc-900">
-            Question Navigator
-          </h2>
-          <div className="grid grid-cols-5 gap-2">
-            {questions.map((q, idx) => {
-              const isCurrent = idx === currentIndex;
-              const isAnswered =
-                answers[q.id] !== undefined && answers[q.id] !== null;
-              const isReview = Boolean(markedForReview[q.id]);
+        {/* Question Navigator Sidebar */}
+        <aside className="h-fit lg:sticky lg:top-36">
+          <Card className="space-y-4 p-5">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Question Navigator
+            </h2>
+            <div className="grid grid-cols-5 gap-2">
+              {questions.map((q, idx) => {
+                const isCurrent = idx === currentIndex;
+                const isAnswered =
+                  answers[q.id] !== undefined && answers[q.id] !== null;
+                const isReview = Boolean(markedForReview[q.id]);
 
-              let style =
-                "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100";
-              if (isReview) {
-                style = "border-amber-400 bg-amber-100 text-amber-900";
-              } else if (isAnswered) {
-                style = "border-emerald-500 bg-emerald-100 text-emerald-900";
-              }
-              if (isCurrent) {
-                style += " ring-2 ring-zinc-900";
-              }
+                let style =
+                  "border-slate-300 bg-white text-slate-700 hover:bg-slate-50";
+                if (isReview) {
+                  style = "border-amber-400 bg-amber-100 text-amber-900";
+                } else if (isAnswered) {
+                  style = "border-emerald-500 bg-emerald-100 text-emerald-900";
+                }
+                if (isCurrent) {
+                  style += " ring-2 ring-indigo-600 ring-offset-1";
+                }
 
-              return (
-                <button
-                  key={q.id}
-                  type="button"
-                  onClick={() => navigateTo(idx)}
-                  className={`rounded-lg border py-1.5 text-xs font-semibold ${style}`}
-                >
-                  {idx + 1}
-                </button>
-              );
-            })}
-          </div>
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => navigateTo(idx)}
+                    className={`rounded-lg border py-1.5 text-xs font-semibold transition ${style}`}
+                  >
+                    {idx + 1}
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="space-y-1 border-t border-zinc-200 pt-3 text-xs text-zinc-600">
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-3 w-3 rounded border border-emerald-500 bg-emerald-100" />
-              <span>Answered</span>
+            <div className="space-y-1.5 border-t border-slate-200 pt-3 text-xs text-slate-600">
+              <div className="flex items-center gap-2">
+                <span className="inline-block h-3 w-3 rounded border border-emerald-500 bg-emerald-100" />
+                <span>Answered ({answeredCount})</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="inline-block h-3 w-3 rounded border border-amber-400 bg-amber-100" />
+                <span>Marked for Review</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="inline-block h-3 w-3 rounded border border-slate-300 bg-white" />
+                <span>Unanswered ({unansweredCount})</span>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-3 w-3 rounded border border-amber-400 bg-amber-100" />
-              <span>Marked for Review</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-3 w-3 rounded border border-zinc-300 bg-white" />
-              <span>Unanswered</span>
-            </div>
-          </div>
+          </Card>
         </aside>
       </div>
+
+      {/* Confirmation Modal for Unanswered Questions */}
+      {showConfirmModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 backdrop-blur-xs"
+        >
+          <Card className="w-full max-w-md space-y-4 p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-slate-900">
+              Submit test with unanswered questions?
+            </h3>
+            <p className="text-sm text-slate-600">
+              You have answered{" "}
+              <strong className="text-slate-900">{answeredCount}</strong> of{" "}
+              <strong className="text-slate-900">{questions.length}</strong>{" "}
+              questions ({unansweredCount} unanswered). Unanswered questions
+              receive 0 marks.
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <Button
+                variant="secondary"
+                onClick={() => setShowConfirmModal(false)}
+              >
+                Review Questions
+              </Button>
+              <Button
+                variant="primary"
+                disabled={isSubmitting}
+                onClick={() => submitAttempt(true)}
+              >
+                {isSubmitting ? "Submitting..." : "Confirm & Submit"}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
@@ -417,9 +500,9 @@ export default function QuizAttemptPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">
+        <Card className="p-10 text-center text-sm text-slate-500">
           Loading test...
-        </div>
+        </Card>
       }
     >
       <TestTakingContent />

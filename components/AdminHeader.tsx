@@ -17,14 +17,17 @@ export function AdminHeader() {
   const pathname = usePathname();
 
   return (
-    <header className="border-b border-zinc-200 bg-white">
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3">
         <div className="flex flex-wrap items-center gap-6">
-          <Link
-            href="/admin"
-            className="text-base font-semibold tracking-tight text-zinc-900"
-          >
-            UPSC MCQ Admin
+          <Link href="/admin" className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-xs">
+              UP
+            </span>
+            <span className="text-base font-bold tracking-tight text-slate-900">
+              UPSC MCQ{" "}
+              <span className="font-medium text-indigo-600">Admin</span>
+            </span>
           </Link>
           <nav className="flex flex-wrap items-center gap-1">
             {NAV_LINKS.map((item) => {
@@ -38,8 +41,8 @@ export function AdminHeader() {
                   href={item.href}
                   className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                     isActive
-                      ? "bg-zinc-900 text-white"
-                      : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                      ? "bg-indigo-50 text-indigo-700"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
                   {item.label}

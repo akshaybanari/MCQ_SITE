@@ -3,6 +3,9 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 
 interface AttemptSummary {
   id: string;
@@ -82,9 +85,9 @@ function AdminAttemptDetailContent() {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">
+      <Card className="p-10 text-center text-sm text-slate-500">
         Loading attempt details...
-      </div>
+      </Card>
     );
   }
 
@@ -93,15 +96,12 @@ function AdminAttemptDetailContent() {
       <div className="space-y-4">
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
         >
           {error ?? "Attempt not found."}
         </div>
-        <Link
-          href="/admin/analytics"
-          className="inline-block rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-        >
-          Back to Analytics
+        <Link href="/admin/analytics">
+          <Button>Back to Analytics</Button>
         </Link>
       </div>
     );
@@ -111,58 +111,61 @@ function AdminAttemptDetailContent() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-zinc-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Attempt Review ({userEmail})
           </h1>
-          <p className="mt-1 text-sm text-zinc-600">
+          <p className="mt-1 text-sm text-slate-600">
             Mode: {attempt.mode.toUpperCase()} • Submitted on{" "}
             {new Date(attempt.submittedAt).toLocaleString()}
           </p>
         </div>
-        <Link
-          href="/admin/analytics"
-          className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100"
-        >
-          Back to Analytics
+        <Link href="/admin/analytics">
+          <Button variant="secondary">Back to Analytics</Button>
         </Link>
       </div>
 
-      <section className="grid gap-4 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm sm:grid-cols-5">
+      <Card className="grid gap-4 p-6 sm:grid-cols-5">
         <div>
-          <p className="text-xs font-medium uppercase text-zinc-500">Score</p>
-          <p className="mt-1 text-2xl font-bold text-zinc-900">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Score
+          </p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">
             {attempt.score} / {attempt.maxScore}
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium uppercase text-zinc-500">Correct</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-700">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Correct
+          </p>
+          <p className="mt-1 text-2xl font-bold text-emerald-600">
             {attempt.correctCount}
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium uppercase text-zinc-500">Wrong</p>
-          <p className="mt-1 text-2xl font-bold text-red-600">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Wrong
+          </p>
+          <p className="mt-1 text-2xl font-bold text-rose-600">
             {attempt.wrongCount}
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium uppercase text-zinc-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Unattempted
           </p>
-          <p className="mt-1 text-2xl font-bold text-zinc-700">
+          <p className="mt-1 text-2xl font-bold text-slate-700">
             {attempt.unattemptedCount}
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium uppercase text-zinc-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Accuracy
           </p>
-          <p className="mt-1 text-2xl font-bold text-zinc-900">
+          <p className="mt-1 text-2xl font-bold text-indigo-600">
             {attempt.accuracyPercent}%
           </p>
         </div>
-      </section>
+      </Card>
 
       <section className="space-y-6">
         {review.map((item, idx) => {
@@ -173,17 +176,11 @@ function AdminAttemptDetailContent() {
           const correctLabel = OPTION_LABELS[item.correctIndex];
 
           return (
-            <div
-              key={item.questionId}
-              className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
+            <Card key={item.questionId} className="space-y-4 p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                 <div className="flex flex-wrap items-center gap-2 font-medium">
-                  <span className="rounded bg-zinc-100 px-2 py-0.5 text-zinc-900">
-                    Q{idx + 1}
-                  </span>
-                  <span>{item.paper}</span>
-                  <span>•</span>
+                  <Badge variant="indigo">Q{idx + 1}</Badge>
+                  <Badge variant="neutral">{item.paper}</Badge>
                   <span>{item.subject}</span>
                   <span>•</span>
                   <span>{item.topic}</span>
@@ -198,21 +195,15 @@ function AdminAttemptDetailContent() {
                 </div>
 
                 {item.selectedIndex === null ? (
-                  <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 font-medium text-zinc-700">
-                    Unattempted
-                  </span>
+                  <Badge variant="neutral">Unattempted</Badge>
                 ) : item.isCorrect ? (
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-medium text-emerald-800">
-                    Correct
-                  </span>
+                  <Badge variant="emerald">Correct</Badge>
                 ) : (
-                  <span className="rounded-full bg-red-100 px-2.5 py-0.5 font-medium text-red-700">
-                    Wrong
-                  </span>
+                  <Badge variant="rose">Wrong</Badge>
                 )}
               </div>
 
-              <p className="whitespace-pre-line text-base font-medium text-zinc-900">
+              <p className="whitespace-pre-line text-base font-medium leading-relaxed text-slate-900">
                 {item.stem}
               </p>
 
@@ -222,19 +213,19 @@ function AdminAttemptDetailContent() {
                   const isUserWrong =
                     item.selectedIndex === optIdx && !isCorrectOpt;
 
-                  let optClass = "border-zinc-200 bg-white text-zinc-800";
+                  let optClass = "border-slate-200 bg-white text-slate-800";
                   if (isCorrectOpt) {
                     optClass =
                       "border-emerald-400 bg-emerald-50 text-emerald-950 font-medium";
                   } else if (isUserWrong) {
                     optClass =
-                      "border-red-400 bg-red-50 text-red-900 font-medium";
+                      "border-rose-400 bg-rose-50 text-rose-900 font-medium";
                   }
 
                   return (
                     <div
                       key={optIdx}
-                      className={`rounded-lg border px-3.5 py-2.5 text-sm ${optClass}`}
+                      className={`rounded-lg border px-4 py-2.5 text-sm ${optClass}`}
                     >
                       <strong className="mr-1.5">
                         {OPTION_LABELS[optIdx]}.
@@ -245,20 +236,23 @@ function AdminAttemptDetailContent() {
                 })}
               </div>
 
-              <p className="text-sm font-medium text-zinc-700">
-                User answer: <span className="text-zinc-900">{userLabel}</span>{" "}
+              <p className="text-sm font-medium text-slate-700">
+                User answer:{" "}
+                <span className="font-semibold text-slate-900">{userLabel}</span>{" "}
                 | Correct answer:{" "}
-                <span className="text-emerald-700">{correctLabel}</span>
+                <span className="font-semibold text-emerald-700">
+                  {correctLabel}
+                </span>
               </p>
 
-              <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
                   Explanations for all options
                 </h3>
-                <div className="space-y-2 text-sm text-zinc-700">
+                <div className="space-y-2 text-sm text-slate-700">
                   {item.explanations.map((expText, expIdx) => (
                     <p key={expIdx}>
-                      <strong className="text-zinc-900">
+                      <strong className="text-slate-900">
                         Option {OPTION_LABELS[expIdx]}:
                       </strong>{" "}
                       {expText}
@@ -266,7 +260,7 @@ function AdminAttemptDetailContent() {
                   ))}
                 </div>
               </div>
-            </div>
+            </Card>
           );
         })}
       </section>
@@ -278,9 +272,9 @@ export default function AdminAttemptDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">
+        <Card className="p-10 text-center text-sm text-slate-500">
           Loading attempt details...
-        </div>
+        </Card>
       }
     >
       <AdminAttemptDetailContent />

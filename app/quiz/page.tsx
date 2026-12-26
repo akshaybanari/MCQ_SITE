@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 
 interface TopicOption {
   topic: string;
@@ -39,6 +42,24 @@ interface AttemptSummaryRow {
 
 type QuizMode = "mixed" | "subject" | "topic";
 const QUICK_COUNTS = [5, 10, 20, 30, 50] as const;
+
+const MODE_CARDS: Array<{ id: QuizMode; title: string; subtitle: string }> = [
+  {
+    id: "mixed",
+    title: "Full Mixed Test",
+    subtitle: "Random mix across GS1 & CSAT",
+  },
+  {
+    id: "subject",
+    title: "By Subject",
+    subtitle: "Focus on one UPSC subject",
+  },
+  {
+    id: "topic",
+    title: "By Topic",
+    subtitle: "Drill a specific syllabus topic",
+  },
+];
 
 export default function QuizHomePage() {
   const router = useRouter();
@@ -139,191 +160,205 @@ export default function QuizHomePage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold text-zinc-900">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           UPSC Practice Test Builder
         </h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Configure a timed or untimed MCQ test with UPSC negative marking (1/3
-          deduction for wrong answers).
+        <p className="mt-1 text-sm text-slate-600">
+          Configure a timed or untimed MCQ test with official UPSC negative
+          marking (1/3 deduction for wrong answers).
         </p>
       </div>
 
-      <form
-        onSubmit={handleStartTest}
-        className="space-y-6 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm"
-      >
-        <div className="flex flex-wrap gap-2 border-b border-zinc-200 pb-4">
-          {[
-            { id: "mixed", label: "Full Mixed Test" },
-            { id: "subject", label: "By Subject" },
-            { id: "topic", label: "By Topic" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setMode(tab.id as QuizMode)}
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-                mode === tab.id
-                  ? "bg-zinc-900 text-white"
-                  : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {isLoading ? (
-          <p className="text-sm text-zinc-500">Loading available questions...</p>
-        ) : setup && setup.totalQuestions === 0 ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            No questions are available in the Question Bank yet. Ask an admin to
-            add questions first.
-          </div>
-        ) : (
-          <div className="space-y-5">
-            {mode === "mixed" && (
-              <div>
-                <label className="block text-sm font-medium text-zinc-700">
-                  Paper
-                </label>
-                <select
-                  value={paper}
-                  onChange={(e) => setPaper(e.target.value)}
-                  className="mt-1 block w-full max-w-xs rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
+      <Card className="p-6 sm:p-8">
+        <form onSubmit={handleStartTest} className="space-y-6">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {MODE_CARDS.map((tab) => {
+              const active = mode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setMode(tab.id)}
+                  className={`rounded-xl border p-4 text-left transition ${
+                    active
+                      ? "border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600"
+                      : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                  }`}
                 >
-                  <option value="">
-                    Any ({setup?.totalQuestions ?? 0} questions)
-                  </option>
-                  <option value="GS1">
-                    GS1 ({setup?.paperCounts?.GS1 ?? 0} questions)
-                  </option>
-                  <option value="CSAT">
-                    CSAT ({setup?.paperCounts?.CSAT ?? 0} questions)
-                  </option>
-                </select>
-              </div>
-            )}
+                  <p
+                    className={`text-sm font-semibold ${
+                      active ? "text-indigo-900" : "text-slate-900"
+                    }`}
+                  >
+                    {tab.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    {tab.subtitle}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
 
-            {mode !== "mixed" && (
-              <div className="grid gap-4 sm:grid-cols-2">
+          {isLoading ? (
+            <p className="text-sm text-slate-500">
+              Loading available questions...
+            </p>
+          ) : setup && setup.totalQuestions === 0 ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+              No questions are available in the Question Bank yet. Ask an admin
+              to add questions first.
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {mode === "mixed" && (
                 <div>
-                  <label className="block text-sm font-medium text-zinc-700">
-                    Subject
+                  <label className="block text-sm font-medium text-slate-700">
+                    Paper
                   </label>
                   <select
-                    value={subject}
-                    onChange={(e) => handleSubjectChange(e.target.value)}
-                    className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
+                    value={paper}
+                    onChange={(e) => setPaper(e.target.value)}
+                    className="mt-1.5 block w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
                   >
-                    {setup?.subjects.map((s) => (
-                      <option key={s.subject} value={s.subject}>
-                        {s.subject} ({s.count})
-                      </option>
-                    ))}
+                    <option value="">
+                      Any ({setup?.totalQuestions ?? 0} questions)
+                    </option>
+                    <option value="GS1">
+                      GS1 ({setup?.paperCounts?.GS1 ?? 0} questions)
+                    </option>
+                    <option value="CSAT">
+                      CSAT ({setup?.paperCounts?.CSAT ?? 0} questions)
+                    </option>
                   </select>
                 </div>
+              )}
 
-                {mode === "topic" && (
+              {mode !== "mixed" && (
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-sm font-medium text-zinc-700">
-                      Topic
+                    <label className="block text-sm font-medium text-slate-700">
+                      Subject
                     </label>
                     <select
-                      value={topic}
-                      onChange={(e) => setTopic(e.target.value)}
-                      className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
+                      value={subject}
+                      onChange={(e) => handleSubjectChange(e.target.value)}
+                      className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
                     >
-                      {availableTopics.map((t) => (
-                        <option key={t.topic} value={t.topic}>
-                          {t.topic} ({t.count})
+                      {setup?.subjects.map((s) => (
+                        <option key={s.subject} value={s.subject}>
+                          {s.subject} ({s.count})
                         </option>
                       ))}
                     </select>
                   </div>
-                )}
-              </div>
-            )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium text-zinc-700">
-                  Number of Questions (5–50)
-                </label>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  {QUICK_COUNTS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setCount(c)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
-                        count === c
-                          ? "border-zinc-900 bg-zinc-900 text-white"
-                          : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100"
-                      }`}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                  <input
-                    type="number"
-                    min={5}
-                    max={50}
-                    value={count}
-                    onChange={(e) =>
-                      setCount(
-                        Math.min(50, Math.max(5, Number(e.target.value) || 5))
-                      )
-                    }
-                    className="w-20 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm text-zinc-900 outline-none focus:border-zinc-900"
-                  />
+                  {mode === "topic" && (
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700">
+                        Topic
+                      </label>
+                      <select
+                        value={topic}
+                        onChange={(e) => setTopic(e.target.value)}
+                        className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
+                      >
+                        {availableTopics.map((t) => (
+                          <option key={t.topic} value={t.topic}>
+                            {t.topic} ({t.count})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">
+                    Number of Questions (5–50)
+                  </label>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    {QUICK_COUNTS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setCount(c)}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                          count === c
+                            ? "border-indigo-600 bg-indigo-600 text-white"
+                            : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                    <input
+                      type="number"
+                      min={5}
+                      max={50}
+                      value={count}
+                      onChange={(e) =>
+                        setCount(
+                          Math.min(50, Math.max(5, Number(e.target.value) || 5))
+                        )
+                      }
+                      className="w-20 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-end">
+                  <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-800">
+                    <input
+                      type="checkbox"
+                      checked={timerEnabled}
+                      onChange={(e) => setTimerEnabled(e.target.checked)}
+                      className="h-4 w-4 accent-indigo-600"
+                    />
+                    <span>
+                      Enable Timer ({count} min / 1 min per question)
+                    </span>
+                  </label>
                 </div>
               </div>
-
-              <div className="flex items-end">
-                <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-sm text-zinc-800">
-                  <input
-                    type="checkbox"
-                    checked={timerEnabled}
-                    onChange={(e) => setTimerEnabled(e.target.checked)}
-                  />
-                  <span>
-                    Enable Timer ({count} min / 1 min per question)
-                  </span>
-                </label>
-              </div>
             </div>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+            >
+              {error}
+            </div>
+          )}
+
+          <div className="pt-2">
+            <Button
+              type="submit"
+              size="lg"
+              disabled={
+                isStarting || isLoading || (setup?.totalQuestions ?? 0) === 0
+              }
+            >
+              {isStarting ? "Starting Test..." : "Start Test →"}
+            </Button>
           </div>
-        )}
+        </form>
+      </Card>
 
-        {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {error}
-          </div>
-        )}
-
-        <div>
-          <button
-            type="submit"
-            disabled={isStarting || isLoading || (setup?.totalQuestions ?? 0) === 0}
-            className="rounded-lg bg-zinc-900 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60"
-          >
-            {isStarting ? "Starting Test..." : "Start Test"}
-          </button>
-        </div>
-      </form>
-
-      <section className="space-y-3 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-zinc-900">Recent Attempts</h2>
+      <Card className="space-y-4 p-6">
+        <h2 className="text-lg font-semibold text-slate-900">
+          Recent Attempts
+        </h2>
         {attempts.length === 0 ? (
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-slate-500">
             You have not taken any tests yet.
           </p>
         ) : (
-          <div className="divide-y divide-zinc-200">
+          <div className="divide-y divide-slate-200">
             {attempts.map((att) => {
               const targetHref = att.submittedAt
                 ? `/quiz/${att.id}/result`
@@ -335,29 +370,27 @@ export default function QuizHomePage() {
               return (
                 <div
                   key={att.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-sm"
                 >
                   <div>
-                    <p className="font-medium text-zinc-900">
+                    <p className="font-semibold text-slate-900">
                       {labelParts.join(" • ")}
                     </p>
-                    <p className="text-xs text-zinc-500">
+                    <p className="text-xs text-slate-500">
                       {new Date(att.startedAt).toLocaleString()}
                     </p>
                   </div>
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-3">
                     {att.submittedAt ? (
-                      <span className="font-semibold text-zinc-900">
-                        {att.score ?? 0} / {att.maxScore ?? 0}
-                      </span>
+                      <Badge variant="indigo">
+                        Score: {att.score ?? 0} / {att.maxScore ?? 0}
+                      </Badge>
                     ) : (
-                      <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                        In Progress
-                      </span>
+                      <Badge variant="amber">In Progress</Badge>
                     )}
                     <Link
                       href={targetHref}
-                      className="font-medium text-zinc-900 hover:underline"
+                      className="text-sm font-semibold text-indigo-600 hover:underline"
                     >
                       {att.submittedAt ? "Review →" : "Resume →"}
                     </Link>
@@ -367,7 +400,7 @@ export default function QuizHomePage() {
             })}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }
