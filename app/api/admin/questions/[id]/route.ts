@@ -62,14 +62,40 @@ export async function DELETE(_request: Request, context: RouteContext) {
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;
-  const existing = await prisma.question.findUnique({
-    where: { id },
-    select: { id: true },
-  });
-  if (!existing) {
-    return NextResponse.json({ error: "Question not found." }, { status: 404 });
-  }
+  try {
+    const existing = await prisma.question.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Question not found." },
+        { status: 404 }
+      );
+    }
 
-  await prisma.question.delete({ where: { id } });
-  return NextResponse.json({ success: true });
+    await prisma.$transaction([
+      prisma.attemptAnswer.deleteMany({ where: { questionId: id } }),
+      prisma.question.delete({ where: { id } }),
+    ]);
+
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    const code =
+      err && typeof err === "object" && "code" in err
+        ? String((err as { code?: unknown }).code)
+        : "";
+    if (code === "P2003") {
+      return NextResponse.json(
+        {
+          error:
+            "Cannot delete question because it is referenced by existing attempt records.",
+        },
+        { status: 409 }
+      );
+    }
+    const message =
+      err instanceof Error ? err.message : "Failed to delete question.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

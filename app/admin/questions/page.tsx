@@ -93,8 +93,16 @@ export default function QuestionBankPage() {
         method: "DELETE",
       });
       if (!response.ok) {
-        const data = await response.json();
-        setError(data?.error ?? "Failed to delete question.");
+        let errorMessage = `Failed to delete question (HTTP ${response.status}).`;
+        try {
+          const data = await response.json();
+          if (typeof data?.error === "string" && data.error.trim()) {
+            errorMessage = data.error;
+          }
+        } catch {
+          // Non-JSON error response; keep status-based message
+        }
+        setError(errorMessage);
         return;
       }
       setRefreshTick((t) => t + 1);
