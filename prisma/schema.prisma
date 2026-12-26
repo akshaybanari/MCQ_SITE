@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum Paper {
+  GS1
+  CSAT
+}
+
+enum QuestionType {
+  STANDARD
+  ASSERTION_REASON
+  STATEMENT_BASED
+  MATCH_THE_FOLLOWING
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String?
+  passwordHash String
+  role         Role          @default(USER)
+  createdAt    DateTime      @default(now())
+  attempts     TestAttempt[]
+}
+
+model Question {
+  id            String       @id @default(cuid())
+  paper         Paper
+  subject       String
+  topic         String
+  questionType  QuestionType @default(STANDARD)
+  difficulty    Difficulty   @default(MEDIUM)
+  stem          String
+  options       String[]     // exactly 4 options
+  correctIndex  Int          // 0-based index
+  explanations  String[]     // exactly 4 explanations, one per option
+  pyqYear       Int?
+  source        String?
+  createdBy     String
+  createdAt     DateTime     @default(now())
+  answers       AttemptAnswer[]
+}
+
+model TestAttempt {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id])
+  startedAt        DateTime  @default(now())
+  submittedAt      DateTime?
+  mode             String    // "subject", "topic", "mixed"
+  configJson       Json?     // stores selected subjects/topics, timer, etc.
+  score            Float?
+  maxScore         Float?
+  negativeMarking  Float?    // e.g. 0.3333
+  answers          AttemptAnswer[]
+}
+
+model AttemptAnswer {
+  id                String      @id @default(cuid())
+  attemptId         String
+  attempt           TestAttempt @relation(fields: [attemptId], references: [id])
+  questionId        String
+  question          Question    @relation(fields: [questionId], references: [id])
+  selectedIndex     Int?        // null = unattempted
+  isCorrect         Boolean?
+  timeSpentSeconds  Int?
+  createdAt         DateTime    @default(now())
+}
